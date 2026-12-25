@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    body { margin: 0; background: transparent; display: flex; justify-content: center; align-items: center; height: 100vh; width:100vw; font-family: sans-serif; user-select: none; overflow:hidden; }
+    .bar { display: flex; gap: 5px; padding: 8px 10px; border-radius: 14px; background: rgba(17, 24, 39, 0.96); border: 1px solid rgba(255,255,255,0.2); flex-wrap: nowrap; max-width:calc(100vw - 12px); overflow-x:auto; }
+    button { background: #1f2937; color: #fff; border: 1px solid #374151; border-radius: 8px; padding: 7px 9px; font-size: 11.5px; cursor: pointer; white-space: nowrap; }
+    button.active { background: #065f46; border-color: #10b981; }
+    button.off { background: #7f1d1d; border-color: #ef4444; }
+    button.danger { background: #991b1b; border-color: #f87171; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <button id="mic" onclick="toggle('mic')">Mic</button>
+    <button id="cam" onclick="toggle('cam')">Camera</button>
+    <button id="share" onclick="send('share')">Share Screen</button>
+    <button id="participants" onclick="toggle('participants')">Participants</button>
+    <button id="chat" onclick="toggle('chat')">Chat</button>
+    <button id="whiteboard" onclick="toggle('whiteboard')">Whiteboard</button>
+    <button id="pen" onclick="toggle('pen')">Pen / Annotate</button>
+    <button id="hand" onclick="toggle('hand')">Raise Hand</button>
+    <button id="record" onclick="send('record')">Record / Stop</button>
+    <button id="pauseRec" onclick="send('pause-recording')">Pause / Resume Rec</button>
+    <button id="layout" onclick="send('layout')">Layout</button>
+    <button id="settings" onclick="send('settings')">Settings</button>
+    <button id="host" onclick="send('host-tools')">Host Tools</button>
+    <button id="react" onclick="send('react')">React</button>
+    <button id="fullscreen" onclick="send('fullscreen')">Full Screen</button>
+    <button onclick="send('leave')">Leave</button>
+    <button class="danger" onclick="send('end')">End Class</button>
+    <button onclick="send('hide-bar')">Hide</button>
+  </div>
+  <script>
+    const { ipcRenderer } = require("electron");
+    const state = { mic: true, cam: true, pen: false, whiteboard: false, hand: false, chat: false, participants: false };
+    function render() {
+      for (const [k, v] of Object.entries(state)) {
+        const el = document.getElementById(k);
+        if (!el) continue;
+        el.classList.remove("active", "off");
+        if (k === "mic" || k === "cam") el.classList.add(v ? "active" : "off");
+        else if (v) el.classList.add("active");
+      }
+    }
+    function toggle(cmd) {
+      state[cmd] = !state[cmd];
+      render();
+      ipcRenderer.send("action", { cmd, active: state[cmd] });
+    }
+    function send(cmd) {
+      ipcRenderer.send("action", { cmd });
+    }
+    render();
+  </script>
+</body>
+</html>

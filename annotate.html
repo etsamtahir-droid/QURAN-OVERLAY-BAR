@@ -1,0 +1,79 @@
+﻿<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    html, body { margin: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; font-family: sans-serif; }
+    .bar {
+      display: flex; align-items: center; gap: 6px; padding: 6px 10px;
+      background: #0f172a; color: #f8fafc; border: 1px solid #334155; border-radius: 10px;
+      -webkit-app-region: drag; cursor: move; user-select: none;
+    }
+    .tag { font-size: 12px; font-weight: 600; margin-right: 4px; color: #38bdf8; }
+    button, input[type="color"] { -webkit-app-region: no-drag; cursor: pointer; }
+    button {
+      background: #1e293b; color: #f8fafc; border: 1px solid #475569;
+      border-radius: 6px; padding: 4px 8px; font-size: 12px;
+    }
+    button.active { background: #0f766e; border-color: #2dd4bf; }
+    canvas { position: fixed; inset: 46px 0 0 0; width: 100%; height: calc(100% - 46px); }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <span class="tag">⋮⋮ Pen</span>
+    <button id="penBtn" class="active">Pen</button>
+    <button id="hiBtn">Highlighter</button>
+    <input id="colorInp" type="color" value="#ef4444" />
+    <button id="clearBtn">Clear</button>
+    <button id="closeBtn">×</button>
+  </div>
+  <canvas id="c"></canvas>
+  <script>
+    const { ipcRenderer } = require("electron");
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+    let mode = "pen", drawing = false, last = null;
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = Math.max(1, window.innerHeight - 46);
+    }
+    resize();
+    window.addEventListener("resize", resize);
+
+    function setMode(next) {
+      mode = next;
+      penBtn.classList.toggle("active", mode === "pen");
+      hiBtn.classList.toggle("active", mode === "hi");
+    }
+    penBtn.onclick = () => setMode("pen");
+    hiBtn.onclick = () => setMode("hi");
+    clearBtn.onclick = () => ctx.clearRect(0, 0, canvas.width, canvas.height);
+    closeBtn.onclick = () => ipcRenderer.send("close-panel", "annotate");
+
+    function pos(e) {
+      const r = canvas.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+    canvas.addEventListener("pointerdown", (e) => { drawing = true; last = pos(e); });
+    window.addEventListener("pointerup", () => { drawing = false; last = null; });
+    canvas.addEventListener("pointermove", (e) => {
+      if (!drawing || !last) return;
+      const p = pos(e);
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = document.getElementById("colorInp").value;
+      ctx.globalAlpha = mode === "hi" ? 0.35 : 1;
+      ctx.lineWidth = mode === "hi" ? 18 : 3.5;
+      ctx.beginPath();
+      ctx.moveTo(last.x, last.y);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      ctx.restore();
+      last = p;
+    });
+  </script>
+</body>
+</html>
